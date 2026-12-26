@@ -567,6 +567,10 @@
         <div class="metric-value" id="metricOutput">LOW <small>· idle</small></div>
       </div>
     </section>
+<div style="text-align:center;margin:15px 0;">
+  <input type="range" id="drive" min="0" max="1.5" step="0.05" value="1.35" oninput="setPower(this.value)">
+  <span id="voltDisplay">1.35 V</span>
+</div>
     <footer class="footer-row">
       <span class="footer-note"><span class="footer-mark">⌁</span>Conceptual three-cell simulation · not a physical instrument</span>
       <span>PVG / INTERACTIVE MODEL</span>
@@ -704,5 +708,8 @@
       requestAnimationFrame(updateFrame);
     })();
   </script>
+<script src="../js/power.js"></script>
+<script src="../js/hardware.js"></script>
+<script src="../js/software.js"></script>
 </body>
 </html>
