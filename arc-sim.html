@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<body style="background:#111;color:#0f0;font-family:monospace;padding:20px">
+<h3>ARC CORE SIM - 12.8V Bus</h3>
+<div>Bus Voltage: <span id="bus">12.8</span>V</div>
+<div>Coil Output: <span id="coil">0.00</span>V</div>
+<div>Cells: <span id="cells">OFF</span></div>
+<input type="range" min="0" max="1.5" step="0.01" value="1.35" id="drive" oninput="update(this.value)">
+<script>
+function update(v){
+  document.getElementById('bus').textContent=v;
+  const th=0.90, open=v>=th;
+  document.getElementById('coil').textContent=open?(v*0.95).toFixed(2):'0.00';
+  document.getElementById('cells').textContent=open?'CELL 01-03 HIGH · 620ms cascade':'LOW';
+  document.getElementById('cells').style.color=open?'#0f0':'#f00';
+}
+update(1.35);
+</script>
+</body>
+</html>
