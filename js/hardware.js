@@ -8,3 +8,10 @@ try {
     }
   };
 } catch(e){ console.log('hardware.js error:', e); }
+window.setValve = (open) => {
+  console.log(open ? 'Valve OPEN' : 'Valve CLOSED');
+  document.querySelectorAll('.cell').forEach(c => {
+    c.className = open ? 'cell on' : 'cell off';
+    c.style.borderColor = open ? '#0f0' : '#444';
+  });
+};
