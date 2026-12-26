@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111a'/%3E%3Ctext x='32' y='46' font-size='44' text-anchor='middle' fill='%2363e9f2'%3EP%3C/text%3E%3C/svg%3E">
+  <title>PVG — Perimeter Voltage Gate</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111a;
+      --panel: #0c1923;
+      --panel-raised: #10212d;
+      --line: #203643;
+      --muted: #8297a4;
+      --text: #e7f2f5;
+      --cyan: #63e9f2;
+      --blue: #6fa7ff;
+      --amber: #ffbd68;
+      --green: #83edbd;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 48% -15%, rgba(32, 113, 139, .2), transparent 48%),
+        radial-gradient(ellipse at 100% 70%, rgba(18, 83, 106, .09), transparent 34%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app-shell { width: min(1440px, 100%); margin: 0 auto; padding: 28px clamp(18px, 4vw, 58px) 34px; }
+    .topbar, .brand, .top-actions, .section-heading, .control-heading, .readout-row, .footer-row {
+      display: flex;
+      align-items: center;
+    }
+    .topbar, .section-heading, .control-heading, .readout-row, .footer-row { justify-content: space-between; }
+    .topbar { padding-bottom: 27px; border-bottom: 1px solid rgba(126, 179, 197, .13); }
+    .brand { gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid rgba(99, 233, 242, .38);
+      border-radius: 11px;
+      color: var(--cyan);
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: inset 0 0 20px rgba(99, 233, 242, .08), 0 0 22px rgba(99, 233, 242, .08);
+    }
+    .brand-name { font-size: 13px; font-weight: 740; letter-spacing: .14em; }
+    .brand-caption { margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; }
+    .top-actions { gap: 10px; }
+    .live-pill, .unit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #a9bdc7;
+      font-size: 11px;
+      letter-spacing: .04em;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+    .intro { padding: 32px 0 23px; }
+    .eyebrow { color: var(--cyan); font-size: 10px; font-weight: 750; letter-spacing: .19em; text-transform: uppercase; }
+    h1 { margin: 10px 0 9px; font-size: clamp(28px, 4vw, 43px); font-weight: 650; letter-spacing: -.045em; line-height: 1.1; }
+    h1 span { color: var(--cyan); }
+    .intro p { max-width: 660px; margin: 0; color: #9aadb7; font-size: 13px; line-height: 1.65; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 286px; gap: 16px; align-items: stretch; }
+    .panel {
+      overflow: hidden;
+      border: 1px solid rgba(118, 163, 183, .18);
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(15, 31, 43, .96), rgba(9, 21, 30, .98));
+      box-shadow: 0 15px 50px rgba(0, 0, 0, .17), inset 0 1px rgba(255,255,255,.025);
+    }
+    .diagram-panel { min-width: 0; }
+    .section-heading { padding: 17px 20px 15px; border-bottom: 1px solid rgba(118, 163, 183, .13); }
+    .section-title { font-size: 12px; font-weight: 720; letter-spacing: .04em; }
+    .section-subtitle { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .unit-pill { border-radius: 7px; padding: 6px 8px; color: #a3bbc5; font-size: 9px; letter-spacing: .1em; }
+
+    .diagram-wrap { padding: 11px 12px 0; }
+    .diagram { display: block; width: 100%; height: auto; overflow: visible; }
+    .circuit-frame { fill: rgba(5, 14, 21, .5); stroke: #28404d; stroke-width: 1.2; stroke-dasharray: 4 7; }
+    .frame-corner { fill: none; stroke: #42616d; stroke-width: 1.5; }
+    .trace { fill: none; stroke: #31505d; stroke-width: 4; stroke-linecap: round; }
+    .trace-core { fill: none; stroke: #54717b; stroke-width: 1; stroke-linecap: round; }
+    .trace-active { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 7 11; opacity: .8; }
+    .node-box { fill: #0c1a24; stroke: #29414d; stroke-width: 1.2; }
+    .node-accent { fill: none; stroke: #4a707c; stroke-width: 2; }
+    .input-accent { stroke: var(--blue); }
+    .channel-accent { stroke: var(--cyan); }
+    .gate-accent { stroke: var(--amber); }
+    .output-accent { stroke: var(--green); }
+    .svg-kicker { fill: #79919d; font-size: 9px; font-weight: 700; letter-spacing: 1.45px; }
+    .svg-title { fill: #edf7f8; font-size: 13px; font-weight: 700; letter-spacing: .2px; }
+    .svg-small { fill: #91a8b2; font-size: 9px; }
+    .svg-value { fill: #d7e8eb; font-size: 16px; font-weight: 650; }
+    .svg-value.cyan { fill: var(--cyan); }
+    .svg-value.amber { fill: var(--amber); }
+    .svg-value.green { fill: var(--green); }
+    .port { fill: #0d1b25; stroke: #66828d; stroke-width: 1.4; }
+    .port-glow { fill: var(--cyan); filter: url(#softGlow); }
+    .gate-shell { fill: #151c20; stroke: #715c3c; stroke-width: 1.5; }
+    .gate-bar { stroke: var(--amber); stroke-width: 3; filter: url(#amberGlow); }
+    .gate-indicator { fill: #806544; }
+    .gate-open .gate-shell { stroke: var(--amber); filter: url(#amberGlow); }
+    .gate-open .gate-bar { opacity: .16; }
+    .gate-open .gate-indicator { fill: var(--green); filter: url(#softGlow); }
+    .energy-orb { fill: #d9fbff; filter: url(#softGlow); }
+    .energy-orb.alt { fill: #a6caff; }
+    .signal-line { fill: none; stroke: #406459; stroke-width: 1.5; }
+    .signal-line.active { stroke: var(--green); filter: url(#greenGlow); }
+    .signal-pulse { fill: none; stroke: var(--green); stroke-width: 2.2; opacity: 0; }
+    .signal-pulse.active { opacity: 1; filter: url(#greenGlow); }
+
+    .diagram-legend { display: flex; flex-wrap: wrap; gap: 15px; padding: 12px 19px 15px; border-top: 1px solid rgba(118, 163, 183, .1); }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: #96aab4; font-size: 9px; }
+    .legend-mark { width: 17px; height: 2px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 7px currentColor; }
+    .legend-mark.amber { background: var(--amber); color: var(--amber); }
+    .legend-mark.green { background: var(--green); color: var(--green); }
+    .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: #d9fbff; box-shadow: 0 0 8px var(--cyan); }
+
+    .controls-panel { display: flex; flex-direction: column; }
+    .control-heading { padding: 17px 18px 15px; border-bottom: 1px solid rgba(118, 163, 183, .13); }
+    .control-heading h2 { margin: 0; font-size: 12px; font-weight: 720; }
+    .control-status { color: var(--green); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .control-body { display: flex; flex: 1; flex-direction: column; padding: 18px; }
+    .control-block + .control-block { margin-top: 22px; }
+    .control-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .control-label { color: #c3d2d8; font-size: 11px; font-weight: 600; }
+    .control-value { color: var(--cyan); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .control-value.amber { color: var(--amber); }
+    input[type="range"] {
+      width: 100%; height: 4px; margin: 0; border-radius: 4px; appearance: none; background: #273c47; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 13px; height: 13px; appearance: none; border: 2px solid #07111a; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 0 12px rgba(99,233,242,.5);
+    }
+    input#threshold::-webkit-slider-thumb { background: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 0 12px rgba(255,189,104,.45); }
+    input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #07111a; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    input#threshold::-moz-range-thumb { background: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+    .range-limits { display: flex; justify-content: space-between; margin-top: 7px; color: #718792; font-size: 9px; font-variant-numeric: tabular-nums; }
+    .hint { margin: 8px 0 0; color: #8297a1; font-size: 10px; line-height: 1.5; }
+
+    .gate-readout { margin-top: 20px; padding: 12px; border: 1px solid rgba(255, 189, 104, .18); border-radius: 10px; background: rgba(255, 189, 104, .045); }
+    .readout-caption { color: #9caeb5; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+    .readout-state { display: inline-flex; align-items: center; gap: 6px; color: var(--amber); font-size: 11px; font-weight: 700; }
+    .readout-state.open { color: var(--green); }
+    .state-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+    .button-row { display: grid; grid-template-columns: 1fr 40px; gap: 8px; margin-top: auto; padding-top: 22px; }
+    .button {
+      display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(99,233,242,.35); border-radius: 9px;
+      background: rgba(99,233,242,.1); color: #d9fbff; cursor: pointer; font-size: 11px; font-weight: 650; transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .button:hover { border-color: var(--cyan); background: rgba(99,233,242,.16); }
+    .button:active { transform: translateY(1px); }
+    .button.secondary { border-color: var(--line); background: rgba(255,255,255,.025); color: #a8bac2; }
+    .button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    .button-icon { font-size: 13px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+    .metric { padding: 13px 15px; border: 1px solid rgba(118, 163, 183, .15); border-radius: 12px; background: rgba(12, 25, 35, .76); }
+    .metric-label { color: #8297a1; font-size: 9px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    .metric-value { margin-top: 7px; color: #dce9ec; font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .metric-value small { color: #879ca6; font-size: 10px; font-weight: 500; }
+    .footer-row { margin-top: 18px; color: #6f858f; font-size: 9px; }
+    .footer-note { display: inline-flex; align-items: center; gap: 7px; }
+    .footer-mark { color: var(--cyan); font-size: 12px; }
+
+    .chain-boundary { margin: 14px; padding: 18px 15px 15px; border: 1px dashed #34505d; border-radius: 12px; background: rgba(5, 14, 21, .4); }
+    .boundary-label { margin: 0 0 14px 3px; color: #7e98a3; font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+    .chain-grid { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr); align-items: center; }
+    .cell-card {
+      position: relative; min-width: 0; padding: 14px 13px 13px; overflow: hidden;
+      border: 1px solid rgba(99, 164, 184, .22); border-radius: 12px;
+      background: linear-gradient(160deg, rgba(17, 35, 47, .98), rgba(9, 21, 30, .98));
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .cell-card::before { position: absolute; top: 0; right: 12px; left: 12px; height: 2px; border-radius: 2px; background: #355565; content: ""; }
+    .cell-card.is-open { border-color: rgba(255, 189, 104, .58); box-shadow: inset 0 0 25px rgba(255, 189, 104, .045), 0 0 18px rgba(255, 189, 104, .08); }
+    .cell-card.is-open::before { background: var(--amber); box-shadow: 0 0 10px rgba(255, 189, 104, .8); }
+    .cell-card.is-high { border-color: rgba(131, 237, 189, .58); box-shadow: inset 0 0 28px rgba(131, 237, 189, .06), 0 0 20px rgba(131, 237, 189, .11); }
+    .cell-card.is-high::before { background: var(--green); box-shadow: 0 0 12px rgba(131, 237, 189, .9); }
+    .cell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
+    .cell-name { color: #e4f0f3; font-size: 12px; font-weight: 720; }
+    .cell-index { display: block; margin-bottom: 3px; color: #77919c; font-size: 8px; font-weight: 700; letter-spacing: .13em; }
+    .cell-state { flex: 0 0 auto; padding: 4px 6px; border: 1px solid #2e4651; border-radius: 999px; color: #8299a3; font-size: 8px; font-weight: 700; letter-spacing: .04em; }
+    .cell-state.open { border-color: rgba(255, 189, 104, .45); color: var(--amber); }
+    .cell-state.high { border-color: rgba(131, 237, 189, .4); color: var(--green); }
+    .cell-input-row, .cell-gate-row, .cell-output-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cell-input-row { margin-bottom: 8px; }
+    .cell-caption { color: #849ba5; font-size: 8px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+    .cell-number { color: #bfd0d6; font-size: 10px; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .cell-channel { position: relative; height: 10px; margin: 0 0 6px; overflow: hidden; border: 1px solid #263d49; border-radius: 999px; background: #0a161f; }
+    .cell-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #31788d, var(--cyan)); box-shadow: 0 0 10px rgba(99, 233, 242, .52); transition: width .12s linear; }
+    .cell-channel.flowing .cell-fill { background: linear-gradient(90deg, #367e96, #9af9ff); }
+    .channel-particle { position: absolute; top: 1px; left: 2px; width: 5px; height: 5px; border-radius: 50%; background: #e1ffff; box-shadow: 0 0 8px var(--cyan); opacity: 0; }
+    .cell-channel.flowing .channel-particle { opacity: 1; animation: channelTravel .65s linear infinite; }
+    .channel-caption { margin-bottom: 12px; color: #718994; font-size: 8px; }
+    .cell-gate-row { padding: 8px 0; border-top: 1px solid rgba(118, 163, 183, .12); border-bottom: 1px solid rgba(118, 163, 183, .12); }
+    .gate-symbol { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 5px; border: 1px solid #4f4536; border-radius: 4px; background: rgba(255, 189, 104, .05); }
+    .gate-symbol i { display: block; width: 2px; height: 10px; background: #9b794b; }
+    .gate-symbol i:nth-child(2) { height: 6px; opacity: .7; }
+    .cell-card.is-open .gate-symbol { border-color: var(--amber); box-shadow: 0 0 10px rgba(255, 189, 104, .24); }
+    .cell-card.is-open .gate-symbol i:first-child { height: 12px; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .cell-output-row { margin-top: 11px; }
+    .output-state { color: #8298a1; font-size: 9px; font-weight: 750; letter-spacing: .06em; }
+    .cell-card.is-high .output-state { color: var(--green); text-shadow: 0 0 9px rgba(131, 237, 189, .5); }
+    .cascade-link { position: relative; display: flex; min-width: 0; height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #637d88; }
+    .cascade-link span { white-space: nowrap; font-size: 7px; font-weight: 700; letter-spacing: .05em; }
+    .link-track { position: relative; width: 100%; height: 2px; background: #29404b; }
+    .link-track::after { position: absolute; top: -3px; right: 0; width: 7px; height: 7px; transform: rotate(45deg); border-top: 2px solid #607c87; border-right: 2px solid #607c87; content: ""; }
+    .link-pulse { position: absolute; top: -3px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); opacity: 0; }
+    .cascade-link.active { color: var(--green); }
+    .cascade-link.active .link-track { background: rgba(131, 237, 189, .52); box-shadow: 0 0 7px rgba(131, 237, 189, .3); }
+    .cascade-link.active .link-track::after { border-color: var(--green); }
+    .cascade-link.active .link-pulse { opacity: 1; animation: linkTravel .52s ease-in-out infinite; }
+    .paused .channel-particle, .paused .link-pulse { animation-play-state: paused; }
+    .chain-note { display: flex; justify-content: space-between; gap: 12px; margin: 14px 3px 0; color: #76909a; font-size: 8px; }
+    .cascade-caption { color: #91a8b2; font-size: 9px; }
+    .summary-readout { margin-top: 20px; padding: 12px; border: 1px solid rgba(99, 164, 184, .2); border-radius: 10px; background: rgba(99, 164, 184, .04); }
+    .summary-readout .readout-row + .readout-row { margin-top: 10px; }
+    .summary-value { color: #d9e8eb; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .summary-value.high { color: var(--green); }
+    @keyframes channelTravel { to { transform: translateX(150px); } }
+    @keyframes linkTravel { to { left: calc(100% - 7px); } }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+    .trace-active { animation: dashFlow .9s linear infinite; }
+    .paused .trace-active { animation-play-state: paused; }
+
+    @media (max-width: 1050px) {
+      .workspace { grid-template-columns: 1fr; gap: 12px; }
+      .control-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+      .control-block + .control-block { margin-top: 0; }
+      .summary-readout { grid-column: 1 / -1; margin-top: 18px; }
+      .button-row { grid-column: 1 / -1; margin-top: 0; }
+    }
+    @media (max-width: 900px) {
+      .chain-grid { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); }
+      .cell-card { padding-inline: 10px; }
+      .cell-state { padding-inline: 5px; font-size: 7px; }
+      .control-body { padding: 15px; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { padding-top: 18px; }
+      .workspace { grid-template-columns: 1fr; }
+      .controls-panel { min-height: 340px; }
+      .control-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+      .control-block + .control-block { margin-top: 0; }
+      .summary-readout { grid-column: 1 / -1; margin-top: 18px; }
+      .button-row { grid-column: 1 / -1; margin-top: 0; }
+      .chain-boundary { margin: 10px; padding: 13px 9px 11px; }
+      .chain-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+      .cascade-link { height: 21px; flex-direction: row; gap: 9px; }
+      .cascade-link span { font-size: 8px; }
+      .link-track { width: 20px; transform: rotate(90deg); }
+      .cascade-link.active .link-pulse { animation-name: linkTravelVertical; }
+      .chain-note { margin-top: 11px; }
+    }
+    @media (max-width: 470px) {
+      .app-shell { padding-inline: 13px; }
+      .topbar { padding-bottom: 18px; }
+      .brand-caption { font-size: 8px; }
+      .live-pill { padding: 7px 8px; font-size: 9px; }
+      .unit-pill { display: none; }
+      .intro { padding: 25px 0 18px; }
+      .intro p { font-size: 12px; }
+      .section-heading { padding-inline: 14px; }
+      .control-body { grid-template-columns: 1fr; }
+      .control-block + .control-block { margin-top: 19px; }
+      .summary-readout { grid-column: auto; }
+      .button-row { grid-column: auto; }
+      .cell-card { padding: 13px 12px; }
+      .metrics { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+      .metric { padding: 11px 9px; }
+      .metric-value { font-size: 14px; }
+      .metric-label { font-size: 8px; letter-spacing: .06em; }
+      .footer-row { align-items: flex-start; gap: 10px; }
+    }
+    @keyframes linkTravelVertical { to { top: calc(100% - 7px); left: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">P</div>
+        <div>
+          <div class="brand-name">PVG / LAB</div>
+          <div class="brand-caption">Perimeter voltage gate</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="unit-pill">THREE-CELL CASCADE</span>
+        <span class="live-pill"><span class="live-dot" aria-hidden="true"></span><span id="runStatus">SIMULATION LIVE</span></span>
+      </div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">Interactive circuit model</div>
+      <h1 id="page-title">Perimeter <span>Voltage Gate</span></h1>
+      <p>Follow a threshold-triggered pulse across three perimeter cells. Every cell uses the same drive and gate threshold; each output becomes the next cell’s input.</p>
+    </section>
+
+    <section class="workspace" aria-label="PVG simulation">
+      <article class="panel diagram-panel">
+        <div class="section-heading">
+          <div>
+            <div class="section-title">Three-cell cascade</div>
+            <div class="section-subtitle">Cell 1 output → Cell 2 input → Cell 3 input</div>
+          </div>
+          <span class="unit-pill">CASCADE FLOW</span>
+        </div>
+        <div class="chain-boundary" role="group" aria-label="Three-cell PVG perimeter chain">
+          <div class="boundary-label">PVG PERIMETER / THREE LINKED CELLS</div>
+          <div class="chain-grid">
+            <article class="cell-card" id="cellCard1" aria-label="Cell 1">
+              <div class="cell-head">
+                <div><span class="cell-index">CELL 01</span><div class="cell-name">Source gate</div></div>
+                <span class="cell-state" id="cellState1">WAITING</span>
+              </div>
+              <div class="cell-input-row"><span class="cell-caption">Ion source</span><span class="cell-number" id="cellInput1">0.00 V</span></div>
+              <div class="cell-channel" id="cellChannel1"><span class="cell-fill" id="cellFill1"></span><i class="channel-particle"></i></div>
+              <div class="channel-caption">PROTON / ION ENERGY CHANNEL</div>
+              <div class="cell-gate-row">
+                <span class="cell-caption">Gate · <span id="cellThreshold1">0.90 V</span></span>
+                <span class="gate-symbol" id="gateSymbol1" aria-hidden="true"><i></i><i></i></span>
+              </div>
+              <div class="cell-output-row"><span class="cell-caption" id="cellGateLabel1">Below threshold</span><span class="output-state" id="cellOutput1">OUT LOW</span></div>
+            </article>
+            <div class="cascade-link" id="cascadeLink12" aria-label="Cell 1 output to Cell 2 input">
+              <span>OUT → IN</span><div class="link-track"><i class="link-pulse"></i></div>
+            </div>
+            <article class="cell-card" id="cellCard2" aria-label="Cell 2">
+              <div class="cell-head">
+                <div><span class="cell-index">CELL 02</span><div class="cell-name">Relay gate</div></div>
+                <span class="cell-state" id="cellState2">WAITING</span>
+              </div>
+              <div class="cell-input-row"><span class="cell-caption">From Cell 1</span><span class="cell-number" id="cellInput2">0.00 V</span></div>
+              <div class="cell-channel" id="cellChannel2"><span class="cell-fill" id="cellFill2"></span><i class="channel-particle"></i></div>
+              <div class="channel-caption">PROTON / ION ENERGY CHANNEL</div>
+              <div class="cell-gate-row">
+                <span class="cell-caption">Gate · <span id="cellThreshold2">0.90 V</span></span>
+                <span class="gate-symbol" id="gateSymbol2" aria-hidden="true"><i></i><i></i></span>
+              </div>
+              <div class="cell-output-row"><span class="cell-caption" id="cellGateLabel2">Below threshold</span><span class="output-state" id="cellOutput2">OUT LOW</span></div>
+            </article>
+            <div class="cascade-link" id="cascadeLink23" aria-label="Cell 2 output to Cell 3 input">
+              <span>OUT → IN</span><div class="link-track"><i class="link-pulse"></i></div>
+            </div>
+            <article class="cell-card" id="cellCard3" aria-label="Cell 3">
+              <div class="cell-head">
+                <div><span class="cell-index">CELL 03</span><div class="cell-name">Final gate</div></div>
+                <span class="cell-state" id="cellState3">WAITING</span>
+              </div>
+              <div class="cell-input-row"><span class="cell-caption">From Cell 2</span><span class="cell-number" id="cellInput3">0.00 V</span></div>
+              <div class="cell-channel" id="cellChannel3"><span class="cell-fill" id="cellFill3"></span><i class="channel-particle"></i></div>
+              <div class="channel-caption">PROTON / ION ENERGY CHANNEL</div>
+              <div class="cell-gate-row">
+                <span class="cell-caption">Gate · <span id="cellThreshold3">0.90 V</span></span>
+                <span class="gate-symbol" id="gateSymbol3" aria-hidden="true"><i></i><i></i></span>
+              </div>
+              <div class="cell-output-row"><span class="cell-caption" id="cellGateLabel3">Below threshold</span><span class="output-state" id="cellOutput3">FINAL LOW</span></div>
+            </article>
+          </div>
+          <div class="chain-note"><span class="cascade-caption">Each gate triggers at V ≥ Vth</span><span id="delayCaption">CASCADE DELAY · 620 ms / CELL</span></div>
+        </div>
+        <div class="diagram-legend" aria-label="Diagram legend">
+          <span class="legend-item"><span class="legend-dot"></span>Ion energy flow</span>
+          <span class="legend-item"><span class="legend-mark amber"></span>Gate open</span>
+          <span class="legend-item"><span class="legend-mark green"></span>Pulse propagated</span>
+        </div>
+      </article>
+      <article class="panel diagram-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <div class="section-title">Single-cell architecture</div>
+            <div class="section-subtitle">Input → energy channel → threshold gate → signal output</div>
+          </div>
+          <span class="unit-pill">LIVE FLOW</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg class="diagram" id="diagram" viewBox="0 0 960 400" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Animated perimeter voltage gate circuit</title>
+            <desc id="diagram-desc">A bounded single-cell circuit carries proton and ion energy from the input through a channel and voltage threshold gate to a signal output.</desc>
+            <defs>
+              <filter id="softGlow" x="-150%" y="-150%" width="400%" height="400%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="amberGlow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="greenGlow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <path class="circuit-frame" d="M24 24h912v352H24z"/>
+            <path class="frame-corner" d="M24 62V24h38M898 24h38v38M24 338v38h38M898 376h38v-38"/>
+            <text class="svg-kicker" x="42" y="51">CELL PERIMETER / CLOSED LOOP BOUNDARY</text>
+            <text class="svg-small" x="918" y="51" text-anchor="end">CELL 01</text>
+
+            <path class="trace" id="energyPath" d="M205 203H270C292 203 295 173 318 173H515C538 173 541 203 563 203H600"/>
+            <path class="trace-core" d="M205 203H270C292 203 295 173 318 173H515C538 173 541 203 563 203H600"/>
+            <path class="trace-active" d="M205 203H270C292 203 295 173 318 173H515C538 173 541 203 563 203H600"/>
+            <path class="trace" d="M728 203H789"/>
+            <path class="trace-core" d="M728 203H789"/>
+            <path class="trace-active" d="M728 203H789"/>
+            <circle class="port-glow" cx="270" cy="203" r="3"/>
+            <circle class="port-glow" cx="563" cy="203" r="3"/>
+            <circle class="port-glow" cx="789" cy="203" r="3"/>
+
+            <g aria-label="Ion source input">
+              <rect class="node-box" x="48" y="104" width="158" height="198" rx="12"/>
+              <path class="node-accent input-accent" d="M48 143v-27q0-12 12-12h29M165 104h29q12 0 12 12v27"/>
+              <text class="svg-kicker" x="66" y="132">01 / INPUT</text>
+              <text class="svg-title" x="66" y="158">Ion source</text>
+              <text class="svg-small" x="66" y="176">Reservoir · H⁺ / ion flux</text>
+              <circle cx="127" cy="224" r="31" fill="#101f2a" stroke="#385565"/>
+              <circle cx="127" cy="224" r="22" fill="none" stroke="#294350" stroke-dasharray="2 4"/>
+              <circle cx="114" cy="215" r="3" fill="#6fa7ff" opacity=".8"/>
+              <circle cx="138" cy="221" r="4" fill="#63e9f2" opacity=".8"/>
+              <circle cx="123" cy="235" r="2.5" fill="#a6caff" opacity=".9"/>
+              <circle cx="139" cy="237" r="2" fill="#63e9f2" opacity=".7"/>
+              <path d="M96 266h62" stroke="#243d49"/>
+              <text class="svg-small" x="127" y="282" text-anchor="middle">ENERGY FEED</text>
+              <circle class="port" cx="205" cy="203" r="6"/>
+            </g>
+
+            <g aria-label="Proton and ion energy channel">
+              <rect class="node-box" x="300" y="91" width="236" height="224" rx="13"/>
+              <path class="node-accent channel-accent" d="M300 132v-27q0-14 14-14h28M494 91h28q14 0 14 14v27"/>
+              <text class="svg-kicker" x="320" y="121">02 / TRANSPORT</text>
+              <text class="svg-title" x="320" y="146">Proton / ion channel</text>
+              <text class="svg-small" x="320" y="162">Electrostatic guide field</text>
+              <path d="M328 173h181" stroke="#23414e" stroke-width="1" stroke-dasharray="3 5"/>
+              <text class="svg-small" x="320" y="250">CHANNEL FLUX</text>
+              <rect x="320" y="261" width="192" height="6" rx="3" fill="#1e323d"/>
+              <rect id="fluxBar" x="320" y="261" width="0" height="6" rx="3" fill="#63e9f2" opacity=".85"/>
+              <text id="fluxLabel" class="svg-small" x="320" y="286">WAITING FOR INPUT</text>
+              <circle class="port" cx="318" cy="173" r="5"/>
+              <circle class="port" cx="515" cy="173" r="5"/>
+            </g>
+
+            <g id="gateNode" aria-label="Voltage threshold gate">
+              <rect class="node-box" x="598" y="104" width="132" height="198" rx="12"/>
+              <path class="node-accent gate-accent" d="M598 143v-27q0-12 12-12h25M691 104h27q12 0 12 12v27"/>
+              <text class="svg-kicker" x="614" y="132">03 / THRESHOLD</text>
+              <text class="svg-title" x="614" y="158">Voltage gate</text>
+              <text class="svg-small" x="614" y="177">Vth <tspan id="svgThreshold">0.90</tspan> V</text>
+              <rect class="gate-shell" x="619" y="190" width="90" height="26" rx="6"/>
+              <line class="gate-bar" x1="664" y1="194" x2="664" y2="212"/>
+              <circle class="gate-indicator" cx="700" cy="203" r="3"/>
+              <text id="svgGateStatus" class="svg-small" x="664" y="242" text-anchor="middle">GATE CLOSED</text>
+              <text class="svg-small" x="664" y="271" text-anchor="middle">V &gt; Vth → OPEN</text>
+              <circle class="port" cx="600" cy="203" r="5"/>
+              <circle class="port" cx="728" cy="203" r="5"/>
+            </g>
+
+            <g aria-label="Signal output">
+              <rect class="node-box" x="788" y="104" width="132" height="198" rx="12"/>
+              <path class="node-accent output-accent" d="M788 143v-27q0-12 12-12h25M881 104h27q12 0 12 12v27"/>
+              <text class="svg-kicker" x="804" y="132">04 / OUTPUT</text>
+              <text class="svg-title" x="804" y="158">Signal node</text>
+              <text class="svg-small" x="804" y="177">Digital pulse</text>
+              <path class="signal-line" id="signalLine" d="M804 215h21l5-1 4-24 5 41 5-16h12l4-1 4-11 5 12h35"/>
+              <path class="signal-pulse" id="signalPulse" d="M804 215h21l5-1 4-24 5 41 5-16h12l4-1 4-11 5 12h35"/>
+              <text id="svgOutputStatus" class="svg-small" x="854" y="263" text-anchor="middle">NO SIGNAL</text>
+              <circle class="port" cx="789" cy="203" r="5"/>
+            </g>
+
+            <g id="particles" aria-hidden="true"></g>
+            <text class="svg-small" x="480" y="351" text-anchor="middle">ENERGY FLOWS ONLY WITHIN THE CELL PERIMETER</text>
+          </svg>
+        </div>
+        <div class="diagram-legend" aria-label="Diagram legend">
+          <span class="legend-item"><span class="legend-dot"></span>Proton / ion flow</span>
+          <span class="legend-item"><span class="legend-mark"></span>Energy channel</span>
+          <span class="legend-item"><span class="legend-mark amber"></span>Threshold activation</span>
+          <span class="legend-item"><span class="legend-mark green"></span>Signal output</span>
+        </div>
+      </article>
+
+      <aside class="panel controls-panel" aria-label="Simulation controls">
+        <div class="control-heading">
+          <h2>Gate controls</h2>
+          <span class="control-status" id="controlStatus">● ACTIVE</span>
+        </div>
+        <div class="control-body">
+          <div class="control-block">
+            <div class="control-label-row">
+              <label class="control-label" for="drive">Input drive</label>
+              <output class="control-value" id="driveValue" for="drive">1.35 V</output>
+            </div>
+            <input id="drive" type="range" min="0" max="1.5" step="0.01" value="1.35" aria-label="Input drive voltage">
+            <div class="range-limits"><span>0.00 V</span><span>1.50 V</span></div>
+            <p class="hint">Shared peak drive supplied to Cell 1 and relayed by the chain.</p>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <label class="control-label" for="threshold">Gate threshold</label>
+              <output class="control-value amber" id="thresholdValue" for="threshold">0.90 V</output>
+            </div>
+            <input id="threshold" type="range" min="0.2" max="1.1" step="0.01" value="0.9" aria-label="Voltage gate threshold">
+            <div class="range-limits"><span>0.20 V</span><span>1.10 V</span></div>
+            <p class="hint">Shared by all cells. Each gate opens when its input reaches Vth.</p>
+          </div>
+
+          <div class="summary-readout" aria-live="polite">
+            <div class="readout-row">
+              <span class="readout-caption">Gates open</span>
+              <span class="summary-value" id="gatesOpen">0 / 3</span>
+            </div>
+            <div class="readout-row">
+              <span class="readout-caption">Final output</span>
+              <span class="summary-value" id="finalOutput">LOW · idle</span>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="button" id="toggleButton" type="button"><span class="button-icon" id="toggleIcon">Ⅱ</span><span id="toggleLabel">Pause flow</span></button>
+            <button class="button secondary" id="resetButton" type="button" aria-label="Reset simulation" title="Reset simulation"><span class="button-icon">↺</span></button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="metrics" aria-label="Live chain readings">
+      <div class="metric">
+        <div class="metric-label">Input drive</div>
+        <div class="metric-value" id="metricDrive">1.35 <small>V</small></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Gates open</div>
+        <div class="metric-value" id="metricGates">0 / 3</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Gate threshold</div>
+        <div class="metric-value" id="metricThreshold">0.90 <small>V</small></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Final output</div>
+        <div class="metric-value" id="metricOutput">LOW <small>· idle</small></div>
+      </div>
+    </section>
+    <footer class="footer-row">
+      <span class="footer-note"><span class="footer-mark">⌁</span>Conceptual three-cell simulation · not a physical instrument</span>
+      <span>PVG / INTERACTIVE MODEL</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const driveInput = document.querySelector("#drive");
+      const thresholdInput = document.querySelector("#threshold");
+      const driveValue = document.querySelector("#driveValue");
+      const thresholdValue = document.querySelector("#thresholdValue");
+      const metricDrive = document.querySelector("#metricDrive");
+      const metricThreshold = document.querySelector("#metricThreshold");
+      const metricGates = document.querySelector("#metricGates");
+      const metricOutput = document.querySelector("#metricOutput");
+      const gatesOpenReadout = document.querySelector("#gatesOpen");
+      const finalOutputReadout = document.querySelector("#finalOutput");
+      const toggleButton = document.querySelector("#toggleButton");
+      const toggleLabel = document.querySelector("#toggleLabel");
+      const toggleIcon = document.querySelector("#toggleIcon");
+      const runStatus = document.querySelector("#runStatus");
+      const controlStatus = document.querySelector("#controlStatus");
+      const chainGrid = document.querySelector(".chain-grid");
+      const cells = [1, 2, 3].map(index => ({
+        card: document.querySelector(`#cellCard${index}`),
+        state: document.querySelector(`#cellState${index}`),
+        input: document.querySelector(`#cellInput${index}`),
+        channel: document.querySelector(`#cellChannel${index}`),
+        fill: document.querySelector(`#cellFill${index}`),
+        threshold: document.querySelector(`#cellThreshold${index}`),
+        gateLabel: document.querySelector(`#cellGateLabel${index}`),
+        output: document.querySelector(`#cellOutput${index}`),
+        link: index < 3 ? document.querySelector(`#cascadeLink${index}${index + 1}`) : null,
+      }));
+
+      const cycleDuration = 5200;
+      const cascadeDelay = 620;
+      const inputPulseDuration = 450;
+      const outputPulseDuration = 1000;
+      let running = true;
+      let previousTime = 0;
+      let elapsed = cycleDuration * 0.2;
+      let arrivalAt = [null, null, null];
+      let outputUntil = [0, 0, 0];
+      let previousGateOpen = [false, false, false];
+
+      const formatVoltage = value => `${value.toFixed(2)} V`;
+
+      function updateControls() {
+        const drive = Number(driveInput.value);
+        const threshold = Number(thresholdInput.value);
+        driveValue.textContent = formatVoltage(drive);
+        thresholdValue.textContent = formatVoltage(threshold);
+        metricDrive.innerHTML = `${drive.toFixed(2)} <small>V</small>`;
+        metricThreshold.innerHTML = `${threshold.toFixed(2)} <small>V</small>`;
+        cells.forEach(cell => { cell.threshold.textContent = formatVoltage(threshold); });
+      }
+
+      function updateFrame(timestamp) {
+        if (!previousTime) previousTime = timestamp;
+        const delta = Math.min(timestamp - previousTime, 50);
+        previousTime = timestamp;
+        if (running) elapsed += delta;
+
+        const phase = (elapsed % cycleDuration) / cycleDuration;
+        const drive = Number(driveInput.value);
+        const threshold = Number(thresholdInput.value);
+        let envelope = 0;
+        if (phase < 0.18) envelope = phase / 0.18;
+        else if (phase < 0.48) envelope = 1;
+        else if (phase < 0.68) envelope = 1 - ((phase - 0.48) / 0.2);
+        const sourceVoltage = Math.max(0, drive * envelope);
+        let openCount = 0;
+        let finalSignalHigh = false;
+
+        cells.forEach((cell, index) => {
+          const inputVoltage = index === 0
+            ? sourceVoltage
+            : arrivalAt[index] !== null && elapsed >= arrivalAt[index] && elapsed < arrivalAt[index] + inputPulseDuration
+              ? drive
+              : 0;
+          const gateOpen = inputVoltage >= threshold;
+          if (gateOpen && !previousGateOpen[index]) {
+            outputUntil[index] = elapsed + outputPulseDuration;
+            if (index < cells.length - 1) arrivalAt[index + 1] = elapsed + cascadeDelay;
+          }
+          previousGateOpen[index] = gateOpen;
+          const outputHigh = elapsed < outputUntil[index];
+          const flowing = inputVoltage > 0.035;
+          if (gateOpen) openCount += 1;
+          if (index === cells.length - 1) finalSignalHigh = outputHigh;
+
+          cell.input.textContent = formatVoltage(inputVoltage);
+          cell.fill.style.width = `${Math.min(inputVoltage / 1.5, 1) * 100}%`;
+          cell.channel.classList.toggle("flowing", flowing);
+          cell.card.classList.toggle("is-open", gateOpen);
+          cell.card.classList.toggle("is-high", outputHigh);
+          cell.state.textContent = gateOpen ? "GATE OPEN" : (flowing ? "BELOW Vth" : "WAITING");
+          cell.state.classList.toggle("open", gateOpen);
+          cell.state.classList.toggle("high", outputHigh);
+          cell.gateLabel.textContent = gateOpen ? "GATE OPEN" : "Below threshold";
+          cell.output.textContent = `${index === 2 ? "FINAL " : "OUT "}${outputHigh ? "HIGH" : "LOW"}`;
+          if (cell.link) cell.link.classList.toggle("active", outputHigh);
+        });
+
+        gatesOpenReadout.textContent = `${openCount} / 3`;
+        metricGates.textContent = `${openCount} / 3`;
+        finalOutputReadout.textContent = finalSignalHigh ? "HIGH · pulse" : "LOW · idle";
+        finalOutputReadout.classList.toggle("high", finalSignalHigh);
+        metricOutput.innerHTML = finalSignalHigh ? "HIGH <small>· pulse</small>" : "LOW <small>· idle</small>";
+        requestAnimationFrame(updateFrame);
+      }
+
+      driveInput.addEventListener("input", updateControls);
+      thresholdInput.addEventListener("input", updateControls);
+      toggleButton.addEventListener("click", () => {
+        running = !running;
+        chainGrid.classList.toggle("paused", !running);
+        toggleLabel.textContent = running ? "Pause flow" : "Resume flow";
+        toggleIcon.textContent = running ? "Ⅱ" : "▶";
+        runStatus.textContent = running ? "SIMULATION LIVE" : "SIMULATION PAUSED";
+        controlStatus.textContent = running ? "● ACTIVE" : "● PAUSED";
+        controlStatus.style.color = running ? "var(--green)" : "var(--amber)";
+      });
+      document.querySelector("#resetButton").addEventListener("click", () => {
+        elapsed = cycleDuration * 0.2;
+        arrivalAt = [null, null, null];
+        outputUntil = [0, 0, 0];
+        previousGateOpen = [false, false, false];
+        if (!running) toggleButton.click();
+      });
+
+      updateControls();
+      requestAnimationFrame(updateFrame);
+    })();
+  </script>
+</body>
+</html>
