@@ -17,6 +17,7 @@ function update(){
  if(document.getElementById('solar').checked) v+=0.5;
  if(document.getElementById('wind').checked) v+=0.3;
  if(document.getElementById('motion').checked) v+=0.1;
+ v = Math.min(v, 12.8);
  document.getElementById('bus').textContent=v.toFixed(2);
  const open=v>=0.90;
  document.getElementById('coil').textContent=open?(v*0.95).toFixed(2):'0.00';
