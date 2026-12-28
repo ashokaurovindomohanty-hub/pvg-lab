@@ -21,3 +21,5 @@ Jan 1 Copilot prompt to paste:
 ```
 Create 3d-pvg.html using Three.js: 3D arc core with copper coil ring, levitated magnetic turbine, hydraulic loop, and 3 PVG cells. Animate energy flow: drive + hybrid inputs (solar +0.5V wind +0.3V motion +0.1V capped 12.8V) -> 0.90V threshold -> coil glows (v*0.95) -> cells cascade 620ms. Add sliders/toggles. Also update index.html to add navigation: <a href="/arc-sim.html">ARC SIM</a> <a href="/3d-pvg.html">3D PVG</a>
 ```
+add suit to the Jan 1 prompt:
+`Also create suit-concept-3d.html — wearable Iron Man style suit with ARC CORE chest, coil glow, and hybrid inputs visualized.`
