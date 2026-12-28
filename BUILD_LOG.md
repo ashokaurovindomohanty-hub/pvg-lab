@@ -19,5 +19,5 @@
 bus now caps at 12.8V perfect for 3D.
 Jan 1 Copilot prompt to paste:
 ```
-Create test/3d-pvg.html using Three.js: 3D arc core with copper coil ring, levitated magnetic turbine, hydraulic loop, and 3 PVG cells. Animate energy flow: drive voltage + hybrid inputs (solar +0.5V wind +0.3V motion +0.1V capped 12.8V) -> threshold 0.90V opens valve -> coil glows (v*0.95) -> cells light green sequentially 620ms cascade. Add sliders for drive and toggles for hybrid inputs. Live WebGL.
+Create 3d-pvg.html using Three.js: 3D arc core with copper coil ring, levitated magnetic turbine, hydraulic loop, and 3 PVG cells. Animate energy flow: drive + hybrid inputs (solar +0.5V wind +0.3V motion +0.1V capped 12.8V) -> 0.90V threshold -> coil glows (v*0.95) -> cells cascade 620ms. Add sliders/toggles. Also update index.html to add navigation: <a href="/arc-sim.html">ARC SIM</a> <a href="/3d-pvg.html">3D PVG</a>
 ```
