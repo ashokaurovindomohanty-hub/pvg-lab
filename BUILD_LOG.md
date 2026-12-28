@@ -23,3 +23,4 @@ Create 3d-pvg.html using Three.js: 3D arc core with copper coil ring, levitated 
 ```
 add suit to the Jan 1 prompt:
 `Also create suit-concept-3d.html — wearable Iron Man style suit with ARC CORE chest, coil glow, and hybrid inputs visualized.`
+add: `Integrate ANGIE CORE AI with HUD, voice control, predictive assist, offline security.`
